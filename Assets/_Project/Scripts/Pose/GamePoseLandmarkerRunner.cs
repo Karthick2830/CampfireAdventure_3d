@@ -22,6 +22,7 @@ namespace Mediapipe.Unity.Sample.PoseLandmarkDetection
     private PoseLandmarkData[] _pendingLandmarks;
     private long _pendingTimestamp;
     private bool _hasPending;
+    private bool _loggedFirstResult;
 
     private Experimental.TextureFramePool _textureFramePool;
 
@@ -68,6 +69,7 @@ namespace Mediapipe.Unity.Sample.PoseLandmarkDetection
 
       // NOTE: The screen will be resized later, keeping the aspect ratio.
       screen.Initialize(imageSource);
+      Debug.Log($"[Camera] Started: {imageSource.sourceName} {imageSource.textureWidth}x{imageSource.textureHeight}");
 
       SetupAnnotationController(_poseLandmarkerResultAnnotationController, imageSource);
       _poseLandmarkerResultAnnotationController.InitScreen(imageSource.textureWidth, imageSource.textureHeight);
@@ -206,6 +208,7 @@ namespace Mediapipe.Unity.Sample.PoseLandmarkDetection
         if (!_hasPending) return;
         landmarks = _pendingLandmarks; timestamp = _pendingTimestamp; _hasPending = false;
       }
+      if (!_loggedFirstResult) { _loggedFirstResult = true; Debug.Log($"[Camera] First tracking result received (person detected: {landmarks != null})."); }
       if (landmarks == null) _poseDataProvider.ClearPose(timestamp);
       else _poseDataProvider.UpdatePose(landmarks, timestamp);
     }
