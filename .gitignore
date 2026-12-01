@@ -107,3 +107,10 @@ InitTestScene*.unity*
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# Local scene backups written by the environment-art builders
+*_Backup.unity
+*_Backup.unity.meta
+
+# Local player build output
+/campfirebuild/
