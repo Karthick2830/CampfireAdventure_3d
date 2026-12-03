@@ -34,10 +34,48 @@ namespace CampfireAdventure.Player
             axeSwing = GetComponent<AxeSwingAnimator>();
         }
 
+        [Header("Story: feet that match the ground")]
+        [SerializeField, Tooltip("Off: the speed comes from the navigation agent. On: the walk and run cycles play at the pace the character really moves (also for direct steps and turning), so the feet do not slide.")]
+        private bool matchStrideToMovement;
+        [SerializeField, Min(0.1f), Tooltip("Ground speed the walk clip covers at normal playback, in m/s.")] private float walkGroundSpeed = 0.8f;
+        [SerializeField, Min(0.1f), Tooltip("Ground speed the run clip covers at normal playback, in m/s.")] private float runGroundSpeed = 1.6f;
+        [SerializeField, Min(0.1f), Tooltip("From this ground speed on, the run clip is used.")] private float runFrom = 1.3f;
+
+        private Vector3 lastPosition;
+        private float lastYaw, measuredSpeed;
+        private bool measuring;
+
         private void Update()
         {
-            if (animator == null || navigation == null) return;
+            if (animator == null) return;
+            if (matchStrideToMovement) { MatchStride(); return; }
+            if (navigation == null) return;
             animator.SetFloat(SpeedHash, navigation.CurrentSpeed, speedDamping, Time.deltaTime);
+        }
+
+        private void MatchStride()
+        {
+            float dt = Mathf.Max(Time.deltaTime, 0.0001f);
+            Vector3 position = transform.position;
+            float yaw = transform.eulerAngles.y;
+            if (!measuring) { lastPosition = position; lastYaw = yaw; measuring = true; }
+            Vector3 moved = position - lastPosition; moved.y = 0f;
+            float turned = Mathf.Abs(Mathf.DeltaAngle(lastYaw, yaw)) / dt;
+            lastPosition = position; lastYaw = yaw;
+            if (moved.magnitude / dt > 12f) measuredSpeed = 0f; // a jump to a new place is not a walk
+            else
+            {
+                // turning on the spot steps the feet round instead of skating
+                float wanted = moved.magnitude / dt + Mathf.Min(turned * 0.004f, 1f);
+                measuredSpeed = Mathf.Lerp(measuredSpeed, wanted, 1f - Mathf.Exp(-14f * Time.deltaTime));
+            }
+
+            float blend, rate = 1f;
+            if (measuredSpeed < 0.12f) blend = 0f;
+            else if (measuredSpeed < runFrom) { blend = 1.4f; rate = measuredSpeed / walkGroundSpeed; }
+            else { blend = 3.8f; rate = measuredSpeed / runGroundSpeed; }
+            animator.SetFloat(SpeedHash, blend, speedDamping, Time.deltaTime);
+            animator.speed = Mathf.Lerp(animator.speed, Mathf.Clamp(rate, 0.6f, 2.4f), 1f - Mathf.Exp(-12f * Time.deltaTime));
         }
 
         /// <summary>Plays a one-shot action animation (None does nothing).</summary>

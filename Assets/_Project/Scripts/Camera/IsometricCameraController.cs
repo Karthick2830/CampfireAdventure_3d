@@ -75,6 +75,20 @@ namespace CampfireAdventure.CameraSystem
             transform.position = ComputeDesiredPosition();
         }
 
+        /// <summary>Orthographic half-height; the story zooms in a little while the character handles things.</summary>
+        public float OrthographicSize
+        {
+            get => orthographicSize;
+            set { orthographicSize = Mathf.Max(1f, value); ApplyStaticSettings(); }
+        }
+
+        /// <summary>Compass heading; a story day may look from the other side when trees get in the way.</summary>
+        public float Yaw
+        {
+            get => yaw;
+            set { yaw = Mathf.Repeat(value, 360f); ApplyStaticSettings(); SnapToTarget(); }
+        }
+
         private Quaternion ViewRotation => Quaternion.Euler(pitch, yaw, 0f);
 
         private Vector3 ComputeDesiredPosition()
