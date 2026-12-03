@@ -49,12 +49,12 @@ namespace CampfireAdventure.Story
             int station = Station(rep, reps);
             if (rep == 0 || station != Station(rep - 1, reps))
             {
-                stage.Overlay.SetPrompt(rep == 0 ? "Carrying the bag to the vehicle..." : "Moving round the vehicle...");
+                stage.Overlay.SetPrompt(rep == 0 ? "Walking to the vehicle..." : "Moving round the vehicle...");
                 var spot = station == 0 ? leftSpot : station == 1 ? rightSpot : frontSpot;
                 yield return stage.WalkTo(spot);
                 // the navigation mesh stops short of the paintwork; take the last step to within reach
                 yield return stage.StepTo(spot.position, spot.position + spot.forward);
-                if (rep == 0) yield return SetBagDown(stage);
+                if (rep == 0 && bag.gameObject.activeInHierarchy) yield return SetBagDown(stage);   // (the bag is already on his back)
             }
             stage.View.LookAt(Target(station).position);
         }
@@ -68,6 +68,7 @@ namespace CampfireAdventure.Story
             Vector3 target = Target(station).position;
             Quaternion closed = hoodHinge.localRotation;
             bool liftsHood = station == 2 && !secondAtStation;
+            stage.Clip(liftsHood ? "Act_OpenLid" : station == 2 ? "Act_ReachFront" : "Act_Inspect", seconds * (liftsHood ? 1.5f : 1.2f));
 
             yield return Over(seconds * (liftsHood ? 1.5f : 1.2f), t =>
             {
@@ -121,6 +122,7 @@ namespace CampfireAdventure.Story
             noSignalScreen.SetActive(false);
 
             Vector3 pocket = new Vector3(0.3f, -0.65f, 0.3f), read = new Vector3(0.05f, -0.07f, 0.34f), raised = new Vector3(0.09f, 0.03f, 0.42f);
+            stage.Clip("Act_PhoneCheck", 2.4f);
             yield return Over(0.8f, t => HoldPhone(stage, Vector3.Lerp(pocket, read, Phase(t, 0f, 1f))));
             // seen from the isometric camera the screen pops up over the game instead
             if (stage.Limbs.BodyMode) stage.Overlay.ShowPhone(StoryOverlay.PhoneState.Searching);
@@ -128,6 +130,7 @@ namespace CampfireAdventure.Story
 
             // hold it up high, hunting for a signal
             stage.Overlay.SetPrompt("Searching for a signal...");
+            stage.Clip("Act_PhoneSearch", 2f);
             yield return Over(2f, t =>
             {
                 float up = Phase(t, 0f, 0.4f) - Phase(t, 0.75f, 1f);
@@ -140,6 +143,7 @@ namespace CampfireAdventure.Story
             noSignalScreen.SetActive(true);
             stage.Overlay.SetPrompt("No signal.");
             if (stage.Limbs.BodyMode) stage.Overlay.ShowPhone(StoryOverlay.PhoneState.NoSignal);
+            stage.Clip("Act_PhoneCheck", 3.7f);
             yield return Over(3f, t => HoldPhone(stage, read));
             yield return Over(0.7f, t => HoldPhone(stage, Vector3.Lerp(read, pocket, Phase(t, 0f, 1f))));
             stage.Overlay.ShowPhone(StoryOverlay.PhoneState.Hidden);
@@ -150,8 +154,8 @@ namespace CampfireAdventure.Story
             stage.View.LookAt(trailPoint.position);
             yield return new WaitForSeconds(2f);
 
-            stage.Overlay.SetPrompt("Time to pick up the bag and go.");
-            yield return shoulder.Begin(stage);
+            stage.Overlay.SetPrompt("Time to go.");
+            if (shoulder != null) yield return shoulder.Begin(stage);   // only does anything when the bag was not packed onto his back yet
         }
 
         // crouches and puts the carried bag on the ground so both hands are free for the vehicle

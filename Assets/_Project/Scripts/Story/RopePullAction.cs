@@ -55,6 +55,7 @@ namespace CampfireAdventure.Story
         {
             bool last = rep == reps - 1;
             Vector3 from = Bottom(rep), to = Bottom(rep + 1);
+            stage.Clip("Act_RopePull", seconds * (last ? 1.6f : 1f));
             Vector3 right = stage.Character.right;
 
             yield return Over(seconds * (last ? 1.6f : 1f), t =>

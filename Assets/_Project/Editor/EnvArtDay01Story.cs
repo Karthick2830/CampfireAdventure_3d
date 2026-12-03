@@ -191,9 +191,12 @@ public static class EnvArtDay01Story
         var b3 = Group("Beat3_Squat_PicnicSupplies", story);
         var bottle = Group("Pickup_Supply_1_Bottle", b3);
         Prop(FCP + "FCP__Bottle_Type1_Color1.prefab", "Bottle", bottle, V(bc.x + 1.7f, top, bc.z + 1.5f), 0.4f, 20f);
-        var plate = Group("Pickup_Supply_2_Plates", b3);
-        for (int i = 0; i < 3; i++) Prim(PrimitiveType.Cylinder, "Plate", plate, V(bc.x - 0.2f + i * 0.015f, top + 0.015f + i * 0.028f, bc.z + 1.9f), new Vector3(0.36f - i * 0.02f, 0.012f, 0.36f - i * 0.02f), Quaternion.identity, white);
-        var loaf = Group("Pickup_Supply_3_Bread", b3);
+        var compass = Group("Pickup_Supply_2_Compass", b3);
+        { var c = V(bc.x - 0.2f, top, bc.z + 1.9f);
+          Prim(PrimitiveType.Cylinder, "Compass_Case", compass, c + V(0, 0.02f, 0), new Vector3(0.2f, 0.02f, 0.2f), Quaternion.identity, M("M_Env_Metal"));
+          Prim(PrimitiveType.Cylinder, "Compass_Face", compass, c + V(0, 0.042f, 0), new Vector3(0.17f, 0.003f, 0.17f), Quaternion.identity, white);
+          Prim(PrimitiveType.Cube, "Compass_Needle", compass, c + V(0, 0.048f, 0), new Vector3(0.012f, 0.004f, 0.14f), Quaternion.Euler(0, 35f, 0), cloth); }
+        var loaf = Group("Pickup_Supply_3_Food", b3);
         // height of whatever the blanket has under a point: the plain cloth or one of the stripes laid on it
         float Surface(Vector3 p)
         {
@@ -206,13 +209,12 @@ public static class EnvArtDay01Story
         Prop(Bread + "Loaf.prefab", "Loaf", loaf, V(loafAt.x, Surface(loafAt), loafAt.z), 0.26f, 35f);
         foreach (var s in new[] { (new Vector3(0.27f, 0, 0.17f), 20f), (new Vector3(0.22f, 0, -0.07f), -25f) })
         { var at = loafAt + s.Item1; Prop(Bread + "LoafSlice.prefab", "Slice", loaf, V(at.x, Surface(at), at.z), 0.11f, s.Item2); }
-        var fruit = Group("Pickup_Supply_4_Fruit", b3);
-        // a tight heap, so it reads as one handful: three oranges (one unripe) with a fourth on top, resting on the stripes
-        var heap = new[] { ("orange", V(0f, 0f, 0f), 0.16f, 15f), ("orange", V(0.155f, 0f, 0.01f), 0.155f, 140f), ("orangeUnripe", V(0.075f, 0f, 0.135f), 0.147f, 250f), ("orange", V(0.077f, 0.075f, 0.048f), 0.15f, 70f) };
-        var along = Quaternion.Inverse(turn) * V(1.47f, 0, -1.45f); along.z = -size.z * 0.27f; // centred on a cross stripe, so every fruit touches it
-        var middle = V(bc.x, top + 0.02f, bc.z) + turn * along;
-        foreach (var f in heap) Prop(Fruits + f.Item1 + ".prefab", f.Item1, fruit, middle + turn * (f.Item2 - V(0.077f, 0, 0.048f)), f.Item3, f.Item4);
-        var flask = Group("Pickup_Supply_5_Flask", b3);
+        var coil = Group("Pickup_Supply_4_Rope", b3);
+        { var c = V(1.47f + bc.x - bc.x, 0, 0); var mid = V(bc.x + 1.47f, top, bc.z - 1.45f);
+          for (int i = 0; i < 3; i++) for (int k = 0; k < 14; k++)
+          { float ang = k * Mathf.PI * 2f / 14f; Vector3 q = mid + V(Mathf.Cos(ang), 0, Mathf.Sin(ang)) * (0.13f - i * 0.025f) + V(0, 0.03f + i * 0.04f, 0);
+            Prim(PrimitiveType.Sphere, "Coil", coil, q, Vector3.one * 0.05f, Quaternion.identity, rope); } }
+        var flask = Group("Pickup_Supply_5_Water", b3);
         Prim(PrimitiveType.Cylinder, "Flask_Body", flask, V(bc.x - 0.4f, top + 0.15f, bc.z - 1.8f), new Vector3(0.15f, 0.15f, 0.15f), Quaternion.identity, blue);
         Prim(PrimitiveType.Cylinder, "Flask_Cup", flask, V(bc.x - 0.4f, top + 0.34f, bc.z - 1.8f), new Vector3(0.12f, 0.04f, 0.12f), Quaternion.identity, metal);
 

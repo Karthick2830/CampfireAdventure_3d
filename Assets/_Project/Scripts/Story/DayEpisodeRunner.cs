@@ -140,6 +140,7 @@ namespace CampfireAdventure.Story
             BeatIndex = -1; RepsDone = 0; repRequested = false;
             overlay.Show("", "");
             overlay.ClearTurn();
+            (GetComponent<StoryInventory>() ?? gameObject.AddComponent<StoryInventory>()).Clear();
             if (hud != null) hud.Hide();
             if (completeScreen != null) completeScreen.Hide();
             dayReps = 0; dayExerciseSeconds = 0f; dayStarted = Time.time;
@@ -219,6 +220,7 @@ namespace CampfireAdventure.Story
                 Coroutine acting = action != null ? StartCoroutine(action.Rep(stage, rep, beat.reps, repSeconds)) : null;
                 yield return new WaitForSeconds(repSeconds * 0.5f); // the change happens at the top of the movement
                 Apply(beat, rep + 1, beat.reps);
+                if (StoryFx.Instance != null) StoryFx.Instance.RepDone(stage.Character.position + Vector3.up * 1.2f);
                 if (acting != null) yield return acting;
                 else yield return new WaitForSeconds(repSeconds * 0.5f);
                 stage.View.ClearMotion();
@@ -232,6 +234,7 @@ namespace CampfireAdventure.Story
             dayReps += beat.reps;
             if (action != null) yield return action.End(stage);
             Finish(beat);
+            if (StoryFx.Instance != null) StoryFx.Instance.BeatDone(stage.Character.position + Vector3.up * 1.0f);
             overlay.Show(beat.title, beat.doneText);
             yield return new WaitForSeconds(donePause);
             if (hud != null) hud.Hide();

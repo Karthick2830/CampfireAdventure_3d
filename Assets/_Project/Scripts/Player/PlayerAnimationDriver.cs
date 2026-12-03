@@ -70,12 +70,12 @@ namespace CampfireAdventure.Player
                 measuredSpeed = Mathf.Lerp(measuredSpeed, wanted, 1f - Mathf.Exp(-14f * Time.deltaTime));
             }
 
-            float blend, rate = 1f;
+            // idle -> run as one smooth blend (the walking clip is kept for the leg raise): slow movement is a slow, softer run
+            float blend = 3.8f * Mathf.Clamp01(measuredSpeed / 0.9f);   // moving at all means the run legs, never a half-faded idle (that slides)
             if (measuredSpeed < 0.12f) blend = 0f;
-            else if (measuredSpeed < runFrom) { blend = 1.4f; rate = measuredSpeed / walkGroundSpeed; }
-            else { blend = 3.8f; rate = measuredSpeed / runGroundSpeed; }
+            float rate = measuredSpeed < 0.12f ? 1f : Mathf.Clamp(measuredSpeed / Mathf.Max(0.1f, runGroundSpeed), 0.7f, 1.6f);
             animator.SetFloat(SpeedHash, blend, speedDamping, Time.deltaTime);
-            animator.speed = Mathf.Lerp(animator.speed, Mathf.Clamp(rate, 0.6f, 2.4f), 1f - Mathf.Exp(-12f * Time.deltaTime));
+            animator.speed = Mathf.Lerp(animator.speed, rate, 1f - Mathf.Exp(-12f * Time.deltaTime));
         }
 
         /// <summary>Plays a one-shot action animation (None does nothing).</summary>

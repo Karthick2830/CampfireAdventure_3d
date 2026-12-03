@@ -47,9 +47,11 @@ namespace CampfireAdventure.Story
             stage.Overlay.SetPrompt("Hang it on the post.");
             Vector3 near = hangStand != null ? hangStand.position : stage.Character.position;
             yield return stage.StepTo(near, hangPoint.position, 1.4f);
-            Vector3 from = item.Centre, to = hangPoint.position;
-            bool small = stage.Limbs.BodyMode;           // the character is small: it hops up to hang the lantern
+            Vector3 from = item.Centre, to = hangPoint.position, hook = to;
+            if (stage.Limbs.BodyMode) to.y = Mathf.Min(to.y, stage.Character.position.y + 1.3f);   // as high as the real arms reach
+            bool small = false;                           // no hop and no stretching: the lantern is hung where the arms reach
             Vector3 ground = stage.Character.position;
+            stage.Clip("Act_HangLantern", 1.1f);
             yield return Over(1.1f, t =>
             {
                 Vector3 point = Vector3.Lerp(from, to, Phase(t, 0f, 1f));
@@ -59,6 +61,7 @@ namespace CampfireAdventure.Story
                 stage.View.LookAt(point);
             });
             stage.Limbs.Rest(Side.Right);
+            if (to != hook) { Vector3 at = carriedLantern.position; yield return Over(0.35f, t => carriedLantern.position = at + (hook - to) * Phase(t, 0f, 1f)); }   // it settles on the hook
             if (small)
             {
                 yield return Over(0.4f, t => stage.Character.position = ground + Vector3.up * (0.6f * (1f - Phase(t, 0f, 1f))));
@@ -78,6 +81,12 @@ namespace CampfireAdventure.Story
 
         public override IEnumerator Rep(StoryStage stage, int rep, int reps, float seconds)
         {
+            if (stage.Limbs.BodyMode)
+            {
+                // Brady's own jumping-jack animation (one jack per rep) does all of it: arms, legs and the jump
+                yield return Over(seconds, t => stage.View.LookAt(lantern.position));
+                yield break;
+            }
             yield return Over(seconds, t =>
             {
                 stage.View.Lift = hop * Mathf.Abs(Mathf.Sin(t * Mathf.PI * 2f)); // jump apart, jump together

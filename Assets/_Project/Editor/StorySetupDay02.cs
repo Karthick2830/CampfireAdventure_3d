@@ -92,14 +92,13 @@ public static class StorySetupDay02
             new StoryBeat { kind = BeatKind.Exercise, exercise = ExerciseType.LegRaise, reps = 6, title = "The broken floor", action = steps,
                 caption = "The old shelter floor looks solid - but it is rotten. Lift your legs and step carefully: the boards will give way.", doneText = "Safely across. A rusty key was hanging on the post - it might open the box." },
             new StoryBeat { kind = BeatKind.Exercise, exercise = ExerciseType.JumpingJacks, reps = 6, title = "The checkpoint lantern", action = jacks,
-                caption = "Hang the old lantern on the trail post, then jump to shake it back to life.", doneText = "The lantern flickers weakly, but it is not enough to light the path - yet.",
-                showPerRep = new[] { G(B6 + "Camp_Lantern/Flicker_1_Weak"), G(B6 + "Camp_Lantern/Flicker_2_Strong") } },
+                caption = "Hang the old lantern on the trail post, then jump to shake it back to life.", doneText = "The lantern glows steadily and lights the path. Checkpoint reached.",
+                showOnDone = new[] { G(B6 + "Camp_Lantern/Flicker_3_Steady") } },   // one lamp, lit on the last rep
             new StoryBeat { kind = BeatKind.Closing, title = "The note in the box", shot = Shot("Closing"), action = open,
                 spots = new[] { S("Spot_Beat7_LookBack"), S("Spot_Beat7_Trail") },
                 actionCaption = "Go back to the storage box and unlock it with the rusty key.",
                 caption = "The note points towards the wooden bridge. You walk back to the lantern, your checkpoint for today.",
-                doneText = "Night is falling, and the lantern glows steadily at last. Checkpoint reached - progress saved.",
-                showAtEnd = new[] { G(B6 + "Camp_Lantern/Flicker_3_Steady") } },
+                doneText = "Night is falling, and the lantern glows steadily. Checkpoint reached - progress saved." },
         };
         EditorUtility.SetDirty(episode);
 

@@ -12,6 +12,10 @@ namespace CampfireAdventure.Story
         [SerializeField, Tooltip("Humanoid Animator whose bones are posed.")]
         private Animator animator;
 
+        [SerializeField, Tooltip("Plays the authored clips; when it has none, the old code poses are used.")]
+        private StoryClipPlayer clips;
+        private bool usingClip;
+
         private Transform hips, spine, head, rArm, lArm, rElbow, lElbow, rLeg, lLeg, rKnee, lKnee, rFoot, lFoot;
         private ExerciseType type;
         private float startTime, duration;
@@ -22,6 +26,7 @@ namespace CampfireAdventure.Story
         private void Awake()
         {
             if (animator == null) animator = GetComponentInChildren<Animator>();
+            if (clips == null) clips = animator.GetComponent<StoryClipPlayer>();
             hips = Bone(HumanBodyBones.Hips); spine = Bone(HumanBodyBones.Spine); head = Bone(HumanBodyBones.Head);
             rArm = Bone(HumanBodyBones.RightUpperArm); lArm = Bone(HumanBodyBones.LeftUpperArm);
             rElbow = Bone(HumanBodyBones.RightLowerArm); lElbow = Bone(HumanBodyBones.LeftLowerArm);
@@ -40,15 +45,45 @@ namespace CampfireAdventure.Story
             repIndex = index;
             startTime = Time.time;
             IsPlaying = true;
+            if (clips != null && exercise == ExerciseType.LegRaise)
+                usingClip = clips.PlaySegment("Ex_LegRaise", LegStart(index), LegLength(index), Mathf.Max(duration, LegLength(index)), true, true);   // holds the pose at the end: the next step carries on from it   // one step, the other leg each rep
+            else usingClip = clips != null && clips.Play(ClipFor(exercise, index), duration);
         }
 
-        public void Stop() => IsPlaying = false;
+        public const float LegSeconds = 1.0f;
+
+        /// <summary>Where in Brady's walk the step with the left (even reps) or the right (odd reps) leg starts.</summary>
+        public static float LegStart(int rep) => rep % 2 == 0 ? 0f : 1.5f;
+        /// <summary>Seconds of the walk clip that make one whole step (foot up, over, and set down again).</summary>
+        public static float LegLength(int rep) => rep % 2 == 0 ? 1.5f : 2.0f;
+
+        /// <summary>The authored clip for an exercise; the sides alternate on every other rep.</summary>
+        public static string ClipFor(ExerciseType exercise, int index)
+        {
+            bool right = index % 2 == 0;
+            switch (exercise)
+            {
+                case ExerciseType.ArmRaise: return "Ex_ArmRaise";
+                case ExerciseType.Squat: return "Ex_Squat";
+                case ExerciseType.SideBend: return right ? "Ex_SideBend_R" : "Ex_SideBend_L";
+                case ExerciseType.LegRaise: return "Ex_LegRaise";   // the walk, in place
+                default: return "Ex_JumpingJacks";
+            }
+        }
+
+        public void Stop()
+        {
+            IsPlaying = false;
+            if (usingClip && clips != null) clips.Stop();
+            usingClip = false;
+        }
 
         private void LateUpdate()
         {
             if (!IsPlaying) return;
             float t = (Time.time - startTime) / duration;
-            if (t >= 1f) { IsPlaying = false; return; }
+            if (t >= 1f) { IsPlaying = false; usingClip = false; return; }
+            if (usingClip) return;   // the clip is moving the body
 
             // 0 -> 1 -> 0, holding briefly at the top
             float w = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(Mathf.Sin(t * Mathf.PI) * 1.25f));

@@ -44,6 +44,7 @@ namespace CampfireAdventure.Story
         public override IEnumerator Rep(StoryStage stage, int rep, int reps, float seconds)
         {
             Vector3 start = item.Centre;
+            stage.Clip("Act_ReachBoth", seconds);
             if (rep < reps - 1)
             {
                 yield return Over(seconds, t =>
@@ -59,7 +60,7 @@ namespace CampfireAdventure.Story
                 yield break;
             }
 
-            // the last rep: lift it off the strap and bring it down into both hands
+            // the last rep: lift it off the strap, bring it down into both hands, then swing it onto the back
             Vector3? from = null;
             Vector3 look = start;
             yield return Over(seconds * 1.4f, t =>
@@ -78,34 +79,30 @@ namespace CampfireAdventure.Story
                 stage.Limbs.Carry(item, Vector3.Lerp(from.Value, holdPoint, s), halfWidth);
                 stage.View.LookAt(Vector3.Lerp(look, stage.Character.position + stage.Character.forward * 1.2f + Vector3.up * 0.75f, s));
             });
+
+            stage.Clip("Act_ShoulderBag", 1f);
+            Vector3 over = new Vector3(0.5f, 0.02f, 0.4f), behind = new Vector3(0.75f, -0.05f, -0.25f);
+            yield return Over(1f, t =>
+            {
+                float s = Phase(t, 0f, 1f);
+                Vector3 point = Vector3.Lerp(Vector3.Lerp(holdPoint, over, s), Vector3.Lerp(over, behind, s), s);
+                stage.Limbs.Carry(item, point, halfWidth);
+                stage.View.Roll = 6f * Mathf.Sin(s * Mathf.PI);
+            });
+            stage.Limbs.StopCarrying();
+            bag.gameObject.SetActive(false);
+            hangingGroup.gameObject.SetActive(false);
+            stage.WearBackpack(true);
+            stage.View.ClearMotion();
         }
 
         public override IEnumerator End(StoryStage stage)
         {
-            var target = new StoryItem(bagOnBlanket);
-            Vector3 down = target.Centre;
-            Quaternion rotation = bagOnBlanket.childCount > 0 ? bagOnBlanket.GetChild(0).rotation : bag.rotation;
-
-            stage.View.LookAt(down + Vector3.up * 0.5f);
-            yield return stage.StepTo(StandBefore(stage.Character.position, down, 0.6f), down, 1.8f);
-
-            Vector3 from = item.Centre;
-            Quaternion fromRotation = bag.rotation;
-            stage.Limbs.StopCarrying();
-            yield return Over(1.1f, t =>
-            {
-                float s = Phase(t, 0f, 0.85f);
-                Vector3 centre = Vector3.Lerp(from, down, s);
-                item.MoveTo(centre, Quaternion.Slerp(fromRotation, rotation, s));
-                Grab(stage, centre);
-                stage.View.LookAt(centre);
-                stage.View.Crouch = 0.55f * s;
-            });
-
-            bagOnBlanket.gameObject.SetActive(true);
-            hangingGroup.gameObject.SetActive(false);
+            // the bag is already on his back: only the inventory appears
             Release(stage);
-            yield return Over(0.7f, t => stage.View.Crouch = 0.55f * (1f - Phase(t, 0f, 1f)));
+            var inventory = stage.GetComponent<StoryInventory>();
+            if (inventory != null) inventory.Show();
+            yield return new WaitForSeconds(0.4f);
         }
 
         private void Grab(StoryStage stage, Vector3 centre)

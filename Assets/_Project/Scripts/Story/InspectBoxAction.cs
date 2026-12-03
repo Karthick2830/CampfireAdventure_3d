@@ -36,6 +36,7 @@ namespace CampfireAdventure.Story
             Vector3 right = stage.Character.right;
             float side = Vector3.Dot(mark - stage.Character.position, right) >= 0f ? 1f : -1f; // lean towards the mark
             Vector3 along = marks[rep % marks.Length].right;
+            stage.Clip("Act_Inspect", seconds);
 
             yield return Over(seconds * 1.2f, t =>
             {

@@ -45,8 +45,13 @@ public static class StorySetupCameras
         if (rigRef != null)
         {
             var r = new SerializedObject(rigRef);
-            r.FindProperty("distance").floatValue = 3.6f; r.FindProperty("height").floatValue = 2.6f; r.FindProperty("shoulder").floatValue = 0.2f;
+            // the "Ring Fit" view: low and close behind the character, looking slightly down the trail
+            r.FindProperty("distance").floatValue = 2.8f; r.FindProperty("height").floatValue = 1.9f; r.FindProperty("shoulder").floatValue = 0f;
+            r.FindProperty("lookHeight").floatValue = 1.25f;
             r.ApplyModifiedPropertiesWithoutUndo();
+            so.FindProperty("actionOrbit").floatValue = 18f;   // only a slight turn to the side during exercises
+            so.FindProperty("mode").enumValueIndex = (int)StoryCameraMode.ThirdPerson;   // this is the default view now
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         // the feet follow the real movement of the character (walking, direct steps and turning)
@@ -65,6 +70,7 @@ public static class StorySetupCameras
             menuSo.FindProperty("stage").objectReferenceValue = stage;
             menuSo.ApplyModifiedPropertiesWithoutUndo();
         }
+        StoryClipBuilder.Wire();   // the authored movement clips (needs the clips built once)
         EditorUtility.SetDirty(stage);
         UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(stage.gameObject.scene);
         return "Cameras ready (isometric, first person, third person).";

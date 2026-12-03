@@ -172,7 +172,7 @@ public static class EnvArtCover
     static Material CutoutMat(string name, Texture2D tex, float cutoff)
     {
         string p = MatDir + "/" + name + ".mat"; var m = AssetDatabase.LoadAssetAtPath<Material>(p);
-        if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, p); }
+        if (m == null) { m = new Material(Shader.Find("EnvArt/SwayCutout") ?? Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, p); }
         m.SetTexture("_BaseMap", tex); m.SetColor("_BaseColor", Color.white); m.SetFloat("_Smoothness", 0f); m.SetFloat("_Metallic", 0f);
         m.SetFloat("_AlphaClip", 1f); m.SetFloat("_Cutoff", cutoff); m.SetFloat("_Cull", 0f); m.EnableKeyword("_ALPHATEST_ON"); m.SetFloat("_SpecularHighlights", 0f); m.SetFloat("_EnvironmentReflections", 0f);
         m.renderQueue = 2450; m.SetOverrideTag("RenderType", "TransparentCutout"); m.enableInstancing = true; EditorUtility.SetDirty(m); return m;
@@ -218,6 +218,8 @@ public static class EnvArtCover
         foreach (var h in Physics.RaycastAll(new Vector3(x, 400f, z), Vector3.down, 800f)) if (h.collider.transform.IsChildOf(terrainRoot) || h.collider.transform.IsChildOf(hillsRoot)) best = Mathf.Max(best, h.point.y);
         return best;
     }
+    // plants are kept below the player's shoulder height (the character is about 1.85 m tall)
+    static float CoverHeight(string prefab) => prefab.Contains("TallGrass") ? 0.58f : prefab.Contains("GrassTuft") ? 0.62f : prefab.Contains("Fern") ? 0.7f : prefab.Contains("Flowers") ? 0.8f : 1f;
     static float DistPath(Vector3 p) { float b = 999; foreach (var s in segs) { float d = Vector2.Distance(new Vector2(p.x, p.z), new Vector2(s.position.x, s.position.z)) - s.localScale.x * 0.5f; if (d < b) b = d; } return b; }
     static bool Free(Vector3 p, float r)
     {
@@ -226,7 +228,7 @@ public static class EnvArtCover
     }
     static GameObject Put(GameObject pf, Transform parent, string name, Vector3 pos, float yaw, float scale, bool statik = true)
     {
-        var go = (GameObject)PrefabUtility.InstantiatePrefab(pf, parent); go.name = name; go.transform.position = pos; go.transform.rotation = Quaternion.Euler(0, yaw, 0); go.transform.localScale = Vector3.one * scale;
+        var go = (GameObject)PrefabUtility.InstantiatePrefab(pf, parent); go.name = name; go.transform.position = pos; go.transform.rotation = Quaternion.Euler(0, yaw, 0); go.transform.localScale = new Vector3(scale, scale * CoverHeight(pf.name), scale);
         foreach (var c in go.GetComponentsInChildren<Collider>(true)) c.enabled = false;
         if (statik) GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic);
         return go;

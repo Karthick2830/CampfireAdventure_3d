@@ -41,6 +41,7 @@ namespace CampfireAdventure.Story
             Vector3 pocket = new Vector3(0.32f, -0.66f, 0.28f);
             Vector3 toLock = lockPoint.position - stage.Character.position; toLock.y = 0f; toLock.Normalize();
             stage.Overlay.SetPrompt("The key fits the lock.");
+            stage.Clip("Act_ReachFront", 1.3f);
             yield return Over(1.3f, t =>
             {
                 Vector3 point = Vector3.Lerp(stage.Limbs.FromView(pocket), lockPoint.position - toLock * 0.1f, Phase(t, 0f, 0.8f));
@@ -63,6 +64,7 @@ namespace CampfireAdventure.Story
             // both hands lift the lid
             stage.Overlay.SetPrompt("The lock clicks. Lift the lid.");
             Vector3 right = stage.Character.right;
+            stage.Clip("Act_OpenLid", 1.8f);
             yield return Over(1.8f, t =>
             {
                 float angle = openAngle * Phase(t, 0.15f, 0.9f);
@@ -99,6 +101,7 @@ namespace CampfireAdventure.Story
                 stage.Limbs.Reach(Side.Right, stage.Limbs.FromView(point + new Vector3(0.03f, -0.06f, 0f)));
                 stage.Limbs.Reach(Side.Left, stage.Limbs.FromView(point + new Vector3(-0.16f, -0.08f, 0f)));
             }
+            stage.Clip("Act_CarryUp", 1.4f);
             yield return Over(1f, t =>
             {
                 float s = Phase(t, 0f, 1f);

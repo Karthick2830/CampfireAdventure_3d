@@ -19,6 +19,7 @@ namespace CampfireAdventure.Story
 
         public override IEnumerator Begin(StoryStage stage)
         {
+            if (!bag.gameObject.activeInHierarchy) { stage.WearBackpack(true); yield break; }   // already packed onto his back
             var item = new StoryItem(bag);
             Vector3 home = item.Centre;
             float halfWidth = Mathf.Min(item.Size.x, item.Size.z) * 0.45f;
@@ -35,6 +36,7 @@ namespace CampfireAdventure.Story
             });
 
             Vector3 from = stage.Limbs.ToView(home);
+            stage.Clip("Act_ReachBoth", 1.1f);
             yield return Over(1.1f, t =>
             {
                 float s = Phase(t, 0f, 1f);
@@ -45,6 +47,7 @@ namespace CampfireAdventure.Story
             yield return new WaitForSeconds(0.4f);
 
             // up past the right shoulder and out of sight, onto the back
+            stage.Clip("Act_ShoulderBag", 1f);
             Vector3 over = new Vector3(0.5f, 0.02f, 0.4f), behind = new Vector3(0.75f, -0.05f, -0.25f);
             yield return Over(1f, t =>
             {

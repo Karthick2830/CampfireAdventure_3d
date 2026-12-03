@@ -83,6 +83,8 @@ namespace CampfireAdventure.Story
             float along = Along(obstacle.middle.position);
             if (rep % 2 == 0)
             {
+                stage.ClipOff(true);   // let go of the held step pose before walking on
+                yield return new WaitForSeconds(0.14f);
                 stage.Overlay.SetPrompt("Walking up to the next obstacle...");
                 yield return Walk(stage, along - obstacle.halfDepth - clearance);
                 if (obstacle.boards != null)
@@ -107,6 +109,14 @@ namespace CampfireAdventure.Story
             float along = Along(obstacle.middle.position), beyond = along + obstacle.halfDepth + clearance;
             bool leading = rep % 2 == 0;
             Side side = leading ? Side.Right : Side.Left;
+
+            if (stage.Limbs.BodyMode)
+            {
+                // the walking animation does the whole step: its own forward travel carries the character over the obstacle
+                stage.Limbs.Rest(Side.Left); stage.Limbs.Rest(Side.Right);
+                yield return Over(Mathf.Max(ExercisePoseAnimator.LegLength(rep), seconds), t => LookDownTheTrail(stage));
+                yield break;
+            }
 
             Vector3 footFrom = stage.Limbs.Foot(side);
             Vector3 footTo = stage.Limbs.StandingFoot(side, Point(beyond), forward);
@@ -135,6 +145,8 @@ namespace CampfireAdventure.Story
         public override IEnumerator End(StoryStage stage)
         {
             stage.View.LookAhead();
+            stage.ClipOff(true);
+            yield return new WaitForSeconds(0.14f);
             yield return Walk(stage, Along(endSpot.position));
             stage.Limbs.ShowLegs(false);
             if (prize != null) yield return TakePrize(stage);
@@ -190,7 +202,7 @@ namespace CampfireAdventure.Story
             Vector3 leftFrom = stage.Limbs.Foot(Side.Left), rightFrom = stage.Limbs.Foot(Side.Right);
             const float stride = 0.5f;
 
-            yield return Over(Mathf.Max(0.5f, distance / 1.2f), t =>
+            yield return Over(Mathf.Max(0.5f, distance / 2.4f), t =>
             {
                 Vector3 body = Vector3.Lerp(from, to, t);
                 stage.Character.position = body;

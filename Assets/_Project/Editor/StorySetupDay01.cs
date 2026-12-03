@@ -88,7 +88,7 @@ public static class StorySetupDay01
             ("standSpot", S("Spot_Beat2_ReachBackpack")), ("hangingGroup", T(B2 + "Hanging_Backpack")), ("bag", T(B2 + "Hanging_Backpack/Backpack")),
             ("strap", T(B2 + "Hanging_Backpack/Strap")), ("bagOnBlanket", T(B3 + "Bag_On_Blanket")));
         var gather = AddAction<GatherSuppliesAction>(T("Beat3_Squat_PicnicSupplies"), ("bag", T(B3 + "Bag_On_Blanket")));
-        List(gather, "supplies", new[] { "Pickup_Supply_1_Bottle", "Pickup_Supply_3_Bread", "Pickup_Supply_4_Fruit", "Pickup_Supply_5_Flask", "Pickup_Supply_2_Plates" }
+        List(gather, "supplies", new[] { "Pickup_Supply_5_Water", "Pickup_Supply_3_Food", "Pickup_Supply_2_Compass", "Pickup_Supply_1_Bottle", "Pickup_Supply_4_Rope" }
             .Select(n => (Object)T(B3 + n)).ToArray());
         // the bag is picked up again beside the vehicle and put on there, before the walk to the trail
         var shoulder = AddAction<ShoulderBagAction>(T("Beat4_SideBend_BrokenVehicle"), ("standSpot", S("Spot_Beat4_BagStand")), ("bag", T(B3 + "Bag_On_Blanket")));
@@ -100,7 +100,7 @@ public static class StorySetupDay01
             ("phone", T(B4 + "Phone")), ("searchingScreen", G(B4 + "Phone/Searching")), ("noSignalScreen", G(B4 + "Phone/No_Signal")), ("trailPoint", T(B4 + "Trail_Gaze")));
         var step = AddAction<StepOverAction>(T("Beat5_LegRaise_BlockedTrail"), ("startSpot", S("Spot_Beat5_StepStart")), ("endSpot", S("Spot_Beat5_StepEnd")));
         var stepData = new SerializedObject(step); var obstacles = stepData.FindProperty("obstacles"); obstacles.arraySize = 3;
-        var sizes = new[] { new Vector2(0.24f, 0.44f), new Vector2(0.34f, 0.22f), new Vector2(0.22f, 0.4f) }; // half depth, height
+        var sizes = new[] { new Vector2(0.12f, 0.07f), new Vector2(0.12f, 0.07f), new Vector2(0.14f, 0.07f) }; // half depth, height
         for (int i = 0; i < 3; i++)
         {
             var o = obstacles.GetArrayElementAtIndex(i);
@@ -115,17 +115,17 @@ public static class StorySetupDay01
             new StoryBeat { kind = BeatKind.Opening, title = "The picnic ends", shot = Shot("Opening"), spots = new[] { S("Spot_Beat1_Opening") },
                 caption = "The picnic is over. You walk over to the vehicle - but first, there is packing to do." },
             new StoryBeat { kind = BeatKind.Exercise, exercise = ExerciseType.ArmRaise, reps = 5, title = "The hanging backpack", action = reach,
-                caption = "Your backpack is hanging from a branch. Reach up and pull it down.", doneText = "Got it. The bag is down on the blanket." },
+                caption = "Your backpack is hanging from a branch. Reach up and pull it down.", doneText = "Got it. The backpack is on your back." },
             new StoryBeat { kind = BeatKind.Exercise, exercise = ExerciseType.Squat, reps = 5, title = "Pack the picnic", action = gather,
-                caption = "Squat down, pick up the picnic things and put them in the bag.", doneText = "Everything is packed. Pick up the bag - it comes with you to the vehicle." },
+                caption = "Squat down and pick up the water, food, compass, bottle and rope. They go into your backpack.", doneText = "Everything is packed in your backpack. Time to check the vehicle." },
             new StoryBeat { kind = BeatKind.Exercise, exercise = ExerciseType.SideBend, reps = 6, title = "The engine will not start", action = vehicle,
-                caption = "Carry the bag to the vehicle, set it down and check it: bend and look in from both sides, then under the bonnet.",
+                caption = "Walk to the vehicle and check it: bend and look in from both sides, then under the bonnet.",
                 doneText = "It cannot be driven, and the phone has no signal. An old trail leads into the forest - time to walk." },
             new StoryBeat { kind = BeatKind.Exercise, exercise = ExerciseType.LegRaise, reps = 6, title = "The blocked trail", action = step,
                 caption = "Logs and camping gear block the trail. Lift your legs and step over them.", doneText = "You are over. The trail gate is just ahead." },
             new StoryBeat { kind = BeatKind.Exercise, exercise = ExerciseType.JumpingJacks, reps = 6, title = "The trail lantern", action = jacks,
                 caption = "The forest is getting dim. Jump to wake the trail lantern.", doneText = "The lantern glows and lights the path into the forest.",
-                showPerRep = Many(B6 + "Trail_Lantern/Trail_Light_Lit", B6 + "Path_Lights/Path_Light_1", B6 + "Path_Lights/Path_Light_2", B6 + "Path_Lights/Path_Light_3", B6 + "Path_Lights/Path_Light_4", B6 + "Path_Lights/Path_Light_5") },
+                showOnDone = Many(B6 + "Trail_Lantern/Trail_Light_Lit") },   // one lamp, lit on the last rep
             new StoryBeat { kind = BeatKind.Closing, title = "The journey begins", shot = Shot("Closing"),
                 spots = new[] { S("Spot_Beat7_LookBack"), S("Spot_Beat7_ForestTrail") },
                 caption = "With the backpack on your shoulders, you look back at the campsite one last time.",

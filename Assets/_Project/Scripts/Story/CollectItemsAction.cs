@@ -38,6 +38,7 @@ namespace CampfireAdventure.Story
             var thing = items[rep % items.Length];
             var item = new StoryItem(thing);
             Vector3 start = item.Centre;
+            if (start.y - stage.Character.position.y < 0.4f) stage.ClipPickup(seconds * 1.25f); else stage.Clip("Act_ReachLow", seconds);
             Vector3 scale = thing.localScale;
             bool holding = false;
 

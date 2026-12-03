@@ -73,15 +73,16 @@ namespace CampfireAdventure.Story
         private Quaternion carryRotation;
 
         // ---- body mode: the isometric view shows the character's own arms instead of the first-person ones ----
-        private const float BodyScale = 0.55f;   // the character is small: first-person distances shrink to fit
-        private const float ChestHeight = 0.8f;  // where the eyes of the first-person rig map to on the body
+        private float bodyScale = 0.55f;   // first-person distances shrink to fit the body (set from the character's height)
+        private float chestHeight = 0.8f;  // where the eyes of the first-person rig map to on the body
         private bool bodyMode;
         private readonly IkLimb[] bodyArms = new IkLimb[2];
+        private readonly Transform[] handMiddle = new Transform[2], handIndex = new Transform[2], handLittle = new Transform[2];
         private readonly float[] bodyWeight = new float[2];
         private readonly Vector3[] bodyHandAt = new Vector3[2];
         private readonly float[] bodyStretch = { 1f, 1f };
         private readonly Vector3[] upperScale = new Vector3[2], handScale = new Vector3[2];
-        private const float MaxStretch = 1.7f; // the character is small: its arms reach a little further than they look
+        private const float MaxStretch = 1f; // arms keep their real length: props are brought to the hands instead
 
         public bool BodyMode => bodyMode;
 
@@ -91,6 +92,13 @@ namespace CampfireAdventure.Story
         /// </summary>
         public void SetBodyMode(bool on, Animator animator = null)
         {
+            if (on && animator != null && body != null)
+            {
+                // the first character had its head 0.96 m up; a taller character scales the mapping
+                var head = animator.GetBoneTransform(HumanBodyBones.Head);
+                float height = head != null ? head.position.y - body.position.y : 0f;
+                if (height > 0.3f) { float f = height / 0.96f; bodyScale = 0.55f * f; chestHeight = 0.8f * f; }
+            }
             if (on && bodyArms[0] == null && animator != null)
             {
                 bodyArms[0] = new IkLimb
@@ -104,8 +112,14 @@ namespace CampfireAdventure.Story
                     end = animator.GetBoneTransform(HumanBodyBones.RightHand),
                 };
             }
+            if (on && animator != null && handMiddle[0] == null)
+            {
+                handMiddle[0] = animator.GetBoneTransform(HumanBodyBones.LeftMiddleProximal); handIndex[0] = animator.GetBoneTransform(HumanBodyBones.LeftIndexProximal); handLittle[0] = animator.GetBoneTransform(HumanBodyBones.LeftLittleProximal);
+                handMiddle[1] = animator.GetBoneTransform(HumanBodyBones.RightMiddleProximal); handIndex[1] = animator.GetBoneTransform(HumanBodyBones.RightIndexProximal); handLittle[1] = animator.GetBoneTransform(HumanBodyBones.RightLittleProximal);
+            }
             if (bodyArms[0] != null && upperScale[0] == Vector3.zero)
                 for (int i = 0; i < 2; i++) { upperScale[i] = bodyArms[i].upper.localScale; handScale[i] = bodyArms[i].end.localScale; }
+            if (on && animator != null) hipsBone = animator.GetBoneTransform(HumanBodyBones.Hips);
             bodyMode = on && bodyArms[0] != null;
             if (!bodyMode && bodyArms[0] != null) for (int i = 0; i < 2; i++) { bodyStretch[i] = 1f; ApplyStretch(i); }
         }
@@ -139,15 +153,32 @@ namespace CampfireAdventure.Story
 
         /// <summary>World position of a point given relative to the camera.</summary>
         public Vector3 FromView(Vector3 local) => bodyMode
-            ? body.TransformPoint(new Vector3(local.x * BodyScale, ChestHeight + local.y * BodyScale, local.z * BodyScale))
+            ? body.TransformPoint(new Vector3(local.x * bodyScale, chestHeight + local.y * bodyScale, local.z * bodyScale))
             : view.transform.TransformPoint(local);
 
         public Vector3 ToView(Vector3 world)
         {
             if (!bodyMode) return view.transform.InverseTransformPoint(world);
             var l = body.InverseTransformPoint(world);
-            return new Vector3(l.x / BodyScale, (l.y - ChestHeight) / BodyScale, l.z / BodyScale);
+            return new Vector3(l.x / bodyScale, (l.y - chestHeight) / bodyScale, l.z / bodyScale);
         }
+
+        private Transform hipsBone;
+
+        /// <summary>
+        /// Where a bag hangs when carried at the side (in view space): beside the left hip, so it follows the body when bending
+        /// and never ends up inside the chest or head. Falls back to <paramref name="fallback"/> outside body mode.
+        /// </summary>
+        public Vector3 SideHold(Vector3 fallback)
+        {
+            if (!bodyMode || bodyArms[0] == null || carried == null) return fallback;
+            return ToView(HangPoint());
+        }
+
+        // a bag carried like a shopping bag: hanging from the left hand by its handle, the arm simply following the animation
+        private Vector3 HangPoint() => bodyArms[0].end.position + Vector3.down * (carried.Size.y * 0.5f + 0.03f);
+
+        private bool BagInHand => bodyMode && carried != null && carryLeftOnly && Vector3.Distance(FromView(carryPoint), HangPoint()) < 0.05f;
 
         /// <summary>Sends a hand to a world point; it stays there until <see cref="Rest"/>.</summary>
         public void Reach(Side side, Vector3 worldPoint) => hands[(int)side].reach = worldPoint;
@@ -160,11 +191,17 @@ namespace CampfireAdventure.Story
         public void Hold(Side side, StoryItem item)
         {
             var hand = hands[(int)side];
+            if (StoryFx.Instance != null) StoryFx.Instance.Picked(item.Centre);
             hand.held = item;
             hand.heldRotation = Quaternion.Inverse(Yaw()) * item.Transform.rotation;
         }
 
-        public void Drop(Side side) => hands[(int)side].held = null;
+        public void Drop(Side side)
+        {
+            var hand = hands[(int)side];
+            if (hand.held != null && StoryFx.Instance != null) StoryFx.Instance.Stowed(hand.held.Centre);
+            hand.held = null;
+        }
 
         /// <summary>
         /// Holds an item in front of the camera with both hands on its sides (or the left hand only).
@@ -246,7 +283,13 @@ namespace CampfireAdventure.Story
         private void PoseCarry()
         {
             carried.MoveTo(FromView(carryPoint), Yaw() * carryRotation);
-            hands[0].reach = FromView(carryPoint + new Vector3(-carryHalfWidth, -0.02f, -0.03f));
+            if (bodyMode && carryLeftOnly)
+            {
+                // reaching for the bag until it hangs from the hand; after that the arm is left to the animation (no twisting)
+                if (BagInHand) { hands[0].reach = null; carried.MoveTo(HangPoint(), Yaw() * carryRotation); }
+                else hands[0].reach = FromView(carryPoint) + Vector3.up * (carried.Size.y * 0.5f + 0.04f);
+            }
+            else hands[0].reach = FromView(carryPoint + new Vector3(-carryHalfWidth, -0.02f, -0.03f));
             if (!carryLeftOnly) hands[1].reach = FromView(carryPoint + new Vector3(carryHalfWidth, -0.02f, -0.03f));
         }
 
@@ -277,14 +320,14 @@ namespace CampfireAdventure.Story
             {
                 var hand = hands[i];
                 var arm = bodyArms[i];
-                bool busy = hand.reach.HasValue || (carried != null && (i == (int)Side.Left || !carryLeftOnly));
+                bool busy = hand.reach.HasValue || (carried != null && (i == (int)Side.Left || !carryLeftOnly) && !(i == (int)Side.Left && BagInHand));
                 if (busy && bodyWeight[i] <= 0f) bodyHandAt[i] = arm.end.position; // start from where the hand is
                 bodyWeight[i] = Mathf.MoveTowards(bodyWeight[i], busy ? 1f : 0f, 5f * Time.deltaTime);
 
                 if (bodyWeight[i] > 0f)
                 {
                     Vector3 wanted = hand.reach.HasValue ? hand.reach.Value : bodyHandAt[i];
-                    bool carrying = carried != null && (i == (int)Side.Left || !carryLeftOnly);
+                    bool carrying = carried != null && (i == (int)Side.Left || !carryLeftOnly) && !(i == (int)Side.Left && BagInHand);
                     bodyHandAt[i] = carrying ? wanted : Vector3.Lerp(bodyHandAt[i], wanted, 1f - Mathf.Exp(-handSharpness * Time.deltaTime));
 
                     // out of reach: the arm lengthens a little to get there
@@ -301,10 +344,27 @@ namespace CampfireAdventure.Story
                         arm.upper.localRotation = Quaternion.Slerp(upperAnim, arm.upper.localRotation, bodyWeight[i]);
                         arm.lower.localRotation = Quaternion.Slerp(lowerAnim, arm.lower.localRotation, bodyWeight[i]);
                     }
+                    TurnPalmDown(i, bodyWeight[i]);
                 }
                 else if (bodyStretch[i] != 1f) { bodyStretch[i] = Mathf.MoveTowards(bodyStretch[i], 1f, 4f * Time.deltaTime); ApplyStretch(i); }
                 if (hand.held != null) hand.held.MoveTo(arm.end.position, Yaw() * hand.heldRotation);
             }
+        }
+
+        // The solver bends the arm but cannot know how the forearm is rolled, which twisted the wrist. Roll the forearm so the palm
+        // faces down onto what is held or reached for (the palm is found from the finger bones: it works for either hand).
+        private void TurnPalmDown(int side, float weight)
+        {
+            var arm = bodyArms[side];
+            if (handMiddle[side] == null || handIndex[side] == null || handLittle[side] == null) return;
+            Vector3 fingers = handMiddle[side].position - arm.end.position;
+            Vector3 across = handIndex[side].position - handLittle[side].position;
+            Vector3 palm = Vector3.Cross(fingers, across).normalized * (side == (int)Side.Left ? -1f : 1f);
+            Vector3 axis = (arm.end.position - arm.lower.position).normalized;
+            Vector3 from = Vector3.ProjectOnPlane(palm, axis), to = Vector3.ProjectOnPlane(Vector3.down, axis);
+            if (from.sqrMagnitude < 1e-4f || to.sqrMagnitude < 1e-4f) return;
+            float angle = Mathf.Clamp(Vector3.SignedAngle(from, to, axis), -110f, 110f) * Mathf.Clamp01(weight);
+            arm.lower.rotation = Quaternion.AngleAxis(angle, axis) * arm.lower.rotation;
         }
 
         private void PoseLegs()

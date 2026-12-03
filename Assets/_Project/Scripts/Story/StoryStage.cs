@@ -66,6 +66,51 @@ namespace CampfireAdventure.Story
         public FirstPersonRig View => view;
         public FirstPersonLimbs Limbs => limbs;
         public StoryOverlay Overlay => overlay;
+
+        private StoryClipPlayer clipPlayer;
+
+        /// <summary>
+        /// Plays an authored movement (Animations/Story) on the visible character, stretched to <paramref name="seconds"/>.
+        /// Only when the body is on screen (isometric / third person).
+        /// </summary>
+        public void Clip(string clip, float seconds)
+        {
+            if (limbs == null || !limbs.BodyMode) return;
+            if (clipPlayer == null) clipPlayer = agent.GetComponentInChildren<StoryClipPlayer>();
+            if (clipPlayer != null) clipPlayer.Play(clip, seconds);
+        }
+
+        /// <summary>Plays part of a long clip at its own speed (one step of the walk, for instance).</summary>
+        public void ClipFrom(string clip, float startAt, float seconds)
+        {
+            if (limbs == null || !limbs.BodyMode) return;
+            if (clipPlayer == null) clipPlayer = agent.GetComponentInChildren<StoryClipPlayer>();
+            if (clipPlayer != null) clipPlayer.PlayFrom(clip, startAt, seconds);
+        }
+
+        /// <summary>Plays a stretch of a long clip squeezed into <paramref name="seconds"/>.</summary>
+        public void ClipSegment(string clip, float startAt, float length, float seconds)
+        {
+            if (limbs == null || !limbs.BodyMode) return;
+            if (clipPlayer == null) clipPlayer = agent.GetComponentInChildren<StoryClipPlayer>();
+            if (clipPlayer != null) clipPlayer.PlaySegment(clip, startAt, length, seconds);
+        }
+
+        /// <summary>Plays the full bend down to the ground and back up (Brady's own pick-up animation): hand reaches the floor.</summary>
+        public void ClipPickup(float seconds)
+        {
+            if (limbs == null || !limbs.BodyMode) return;
+            if (clipPlayer == null) clipPlayer = agent.GetComponentInChildren<StoryClipPlayer>();
+            if (clipPlayer == null) return;
+            if (!clipPlayer.PlaySegment("Pickup", 0.7f, 4.2f, seconds)) clipPlayer.Play("Act_ReachFloor", seconds);
+        }
+
+        /// <summary>Goes back to the walking / standing animation.</summary>
+        public void ClipOff(bool quick = false)
+        {
+            if (clipPlayer == null) clipPlayer = agent.GetComponentInChildren<StoryClipPlayer>();
+            if (clipPlayer != null) clipPlayer.Stop(quick);
+        }
         public ThirdPersonRig Third => third;
         public bool FirstPerson => viewCamera.gameObject.activeSelf;
         public int WalkFailures { get; private set; }
@@ -84,7 +129,7 @@ namespace CampfireAdventure.Story
         {
             walkingZoom = follow != null ? follow.OrthographicSize : 9f;
             baseYaw = follow != null ? follow.Yaw : 45f;
-            agent.speed = walkSpeed; agent.angularSpeed = turnSpeed; agent.acceleration = 9f;
+            agent.speed = walkSpeed; agent.angularSpeed = turnSpeed; agent.acceleration = 4.5f;
             if (PlayerPrefs.HasKey(ModeKey)) mode = (StoryCameraMode)Mathf.Clamp(PlayerPrefs.GetInt(ModeKey), 0, 2);
         }
 
@@ -333,13 +378,16 @@ namespace CampfireAdventure.Story
             facing.y = 0f;
             Quaternion fromRotation = Character.rotation;
             Quaternion toRotation = facing.sqrMagnitude > 0.001f ? Quaternion.LookRotation(facing) : fromRotation;
-            float seconds = Mathf.Max(0.35f, Vector3.Distance(from, position) / speed);
+            // steady run speed (the run legs match the ground they cover: no gliding), turning while it goes
+            float distance = Vector3.Distance(from, position);
+            speed = Mathf.Max(speed, 2.4f);
+            float seconds = Mathf.Max(0.3f, distance / speed);
 
             for (float t = 0f; t < seconds; t += Time.deltaTime)
             {
-                float s = Mathf.SmoothStep(0f, 1f, t / seconds);
-                Character.SetPositionAndRotation(Vector3.Lerp(from, position, s), Quaternion.Slerp(fromRotation, toRotation, s));
-                Gait(Vector3.Distance(from, position) > 0.05f ? Mathf.Min(speed, 2.5f) : 0f);
+                float k = t / seconds;
+                Character.SetPositionAndRotation(Vector3.Lerp(from, position, k), Quaternion.Slerp(fromRotation, toRotation, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(k * 1.6f))));
+                Gait(distance > 0.05f ? speed : 0f);
                 yield return null;
             }
             Gait(0f);
